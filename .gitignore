@@ -1,0 +1,12 @@
+.agents/
+**/bin/
+**/obj/
+TestResults/
+.vs/
+node_modules/
+dist/
+cdk.out/
+.env
+.env.*
+!.env.example
+*.user

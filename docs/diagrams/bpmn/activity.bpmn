@@ -1,0 +1,179 @@
+<?xml version='1.0' encoding='utf-8'?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" id="Definitions_activity" targetNamespace="https://github.com/HernanEspinozaDev/dotnetions">
+  <bpmn:collaboration id="Collaboration_activity">
+    <bpmn:participant id="Pool_activity" name="BPMN 03 · Publicación y actividad" processRef="Process_activity" />
+  </bpmn:collaboration>
+  <bpmn:process id="Process_activity" name="BPMN 03 · Publicación y actividad" isExecutable="false">
+    <bpmn:laneSet id="Lanes_activity">
+      <bpmn:lane id="Lane_0" name="Publicador del outbox">
+        <bpmn:flowNodeRef>Start</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Claim</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Send</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Ack</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Resume</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Mark</bpmn:flowNodeRef>
+      </bpmn:lane>
+      <bpmn:lane id="Lane_1" name="Proyector">
+        <bpmn:flowNodeRef>Project</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Written</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Fail</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Retry</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>Done</bpmn:flowNodeRef>
+      </bpmn:lane>
+    </bpmn:laneSet>
+    <bpmn:startEvent id="Start" name="Ciclo programado">
+      <bpmn:outgoing>Flow_1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="Claim" name="Reclamar eventos pendientes">
+      <bpmn:incoming>Flow_1</bpmn:incoming>
+      <bpmn:outgoing>Flow_2</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Send" name="Publicar a cola de actividad">
+      <bpmn:incoming>Flow_2</bpmn:incoming>
+      <bpmn:outgoing>Flow_3</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Ack" name="¿SQS confirma?">
+      <bpmn:incoming>Flow_3</bpmn:incoming>
+      <bpmn:outgoing>Flow_4</bpmn:outgoing>
+      <bpmn:outgoing>Flow_5</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:endEvent id="Resume" name="Reintentar tras vencer el arrendamiento">
+      <bpmn:incoming>Flow_5</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="Mark" name="Marcar evento publicado">
+      <bpmn:incoming>Flow_4</bpmn:incoming>
+      <bpmn:outgoing>Flow_6</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="Project" name="Insertar si el evento es nuevo">
+      <bpmn:incoming>Flow_6</bpmn:incoming>
+      <bpmn:outgoing>Flow_7</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="Written" name="¿Inserto o duplicado?">
+      <bpmn:incoming>Flow_7</bpmn:incoming>
+      <bpmn:outgoing>Flow_8</bpmn:outgoing>
+      <bpmn:outgoing>Flow_9</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Fail" name="Informar fallo de lote">
+      <bpmn:incoming>Flow_9</bpmn:incoming>
+      <bpmn:outgoing>Flow_10</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="Retry" name="Reintentar o mover a DLQ">
+      <bpmn:incoming>Flow_10</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:endEvent id="Done" name="Actividad disponible">
+      <bpmn:incoming>Flow_8</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="Flow_1" sourceRef="Start" targetRef="Claim" />
+    <bpmn:sequenceFlow id="Flow_2" sourceRef="Claim" targetRef="Send" />
+    <bpmn:sequenceFlow id="Flow_3" sourceRef="Send" targetRef="Ack" />
+    <bpmn:sequenceFlow id="Flow_4" sourceRef="Ack" targetRef="Mark" name="Sí" />
+    <bpmn:sequenceFlow id="Flow_5" sourceRef="Ack" targetRef="Resume" name="No" />
+    <bpmn:sequenceFlow id="Flow_6" sourceRef="Mark" targetRef="Project" />
+    <bpmn:sequenceFlow id="Flow_7" sourceRef="Project" targetRef="Written" />
+    <bpmn:sequenceFlow id="Flow_8" sourceRef="Written" targetRef="Done" name="Sí" />
+    <bpmn:sequenceFlow id="Flow_9" sourceRef="Written" targetRef="Fail" name="No" />
+    <bpmn:sequenceFlow id="Flow_10" sourceRef="Fail" targetRef="Retry" />
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="Diagram_activity">
+    <bpmndi:BPMNPlane id="Plane_activity" bpmnElement="Collaboration_activity">
+      <bpmndi:BPMNShape id="Shape_Pool_activity" bpmnElement="Pool_activity" isHorizontal="true">
+        <dc:Bounds x="30" y="30" width="1410" height="490" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_0" bpmnElement="Lane_0" isHorizontal="true">
+        <dc:Bounds x="60" y="30" width="1380" height="225" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Lane_1" bpmnElement="Lane_1" isHorizontal="true">
+        <dc:Bounds x="60" y="255" width="1380" height="265" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Start" bpmnElement="Start">
+        <dc:Bounds x="100" y="94" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Claim" bpmnElement="Claim">
+        <dc:Bounds x="185" y="77" width="122" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Send" bpmnElement="Send">
+        <dc:Bounds x="350" y="77" width="122" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Ack" bpmnElement="Ack">
+        <dc:Bounds x="515" y="87" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Resume" bpmnElement="Resume">
+        <dc:Bounds x="635" y="182" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Mark" bpmnElement="Mark">
+        <dc:Bounds x="665" y="77" width="122" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Project" bpmnElement="Project">
+        <dc:Bounds x="835" y="300" width="122" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Written" bpmnElement="Written">
+        <dc:Bounds x="1010" y="310" width="50" height="50" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Fail" bpmnElement="Fail">
+        <dc:Bounds x="1110" y="400" width="122" height="70" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Retry" bpmnElement="Retry">
+        <dc:Bounds x="1310" y="417" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_Done" bpmnElement="Done">
+        <dc:Bounds x="1180" y="317" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="Edge_Flow_1" bpmnElement="Flow_1">
+        <di:waypoint x="136" y="112" />
+        <di:waypoint x="185" y="112" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_2" bpmnElement="Flow_2">
+        <di:waypoint x="307" y="112" />
+        <di:waypoint x="350" y="112" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_3" bpmnElement="Flow_3">
+        <di:waypoint x="472" y="112" />
+        <di:waypoint x="515" y="112" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_4" bpmnElement="Flow_4">
+        <di:waypoint x="565" y="112" />
+        <di:waypoint x="665" y="112" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="572" y="89" width="83" height="15" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_5" bpmnElement="Flow_5">
+        <di:waypoint x="540" y="137" />
+        <di:waypoint x="540" y="200" />
+        <di:waypoint x="635" y="200" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="570" y="180" width="83" height="15" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_6" bpmnElement="Flow_6">
+        <di:waypoint x="787" y="112" />
+        <di:waypoint x="811" y="112" />
+        <di:waypoint x="811" y="335" />
+        <di:waypoint x="835" y="335" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_7" bpmnElement="Flow_7">
+        <di:waypoint x="957" y="335" />
+        <di:waypoint x="1010" y="335" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_8" bpmnElement="Flow_8">
+        <di:waypoint x="1060" y="335" />
+        <di:waypoint x="1180" y="335" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1075" y="311" width="83" height="15" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_9" bpmnElement="Flow_9">
+        <di:waypoint x="1035" y="360" />
+        <di:waypoint x="1035" y="435" />
+        <di:waypoint x="1110" y="435" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="1041" y="409" width="83" height="15" />
+        </bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_10" bpmnElement="Flow_10">
+        <di:waypoint x="1232" y="435" />
+        <di:waypoint x="1310" y="435" />
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>
