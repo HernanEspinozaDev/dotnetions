@@ -83,13 +83,13 @@
   <bpmndi:BPMNDiagram id="Diagram_checkout">
     <bpmndi:BPMNPlane id="Plane_checkout" bpmnElement="Collaboration_checkout">
       <bpmndi:BPMNShape id="Shape_Pool_checkout" bpmnElement="Pool_checkout" isHorizontal="true">
-        <dc:Bounds x="30" y="30" width="1320" height="400" />
+        <dc:Bounds x="30" y="30" width="1360" height="400" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Lane_0" bpmnElement="Lane_0" isHorizontal="true">
-        <dc:Bounds x="60" y="30" width="1290" height="180" />
+        <dc:Bounds x="60" y="30" width="1330" height="180" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Lane_1" bpmnElement="Lane_1" isHorizontal="true">
-        <dc:Bounds x="60" y="210" width="1290" height="220" />
+        <dc:Bounds x="60" y="210" width="1330" height="220" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Start" bpmnElement="Start">
         <dc:Bounds x="105" y="94" width="36" height="36" />
@@ -102,6 +102,9 @@
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Valid" bpmnElement="Valid">
         <dc:Bounds x="540" y="267" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="510" y="245" width="110" height="16" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Invalid" bpmnElement="Invalid">
         <dc:Bounds x="680" y="347" width="36" height="36" />
@@ -114,6 +117,9 @@
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Ready" bpmnElement="Ready">
         <dc:Bounds x="1010" y="267" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="980" y="245" width="110" height="16" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Pending" bpmnElement="Pending">
         <dc:Bounds x="1150" y="347" width="36" height="36" />
@@ -168,7 +174,7 @@
         <di:waypoint x="1035" y="267" />
         <di:waypoint x="1035" y="150" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1042" y="210" width="83" height="15" />
+          <dc:Bounds x="1042" y="192" width="83" height="15" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Edge_Flow_9" bpmnElement="Flow_9">

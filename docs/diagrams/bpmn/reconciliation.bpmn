@@ -14,8 +14,10 @@
         <bpmn:flowNodeRef>Accepted</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Unavailable</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Ack</bpmn:flowNodeRef>
+        <bpmn:flowNodeRef>HttpEnd</bpmn:flowNodeRef>
       </bpmn:lane>
       <bpmn:lane id="Lane_1" name="Conciliador">
+        <bpmn:flowNodeRef>QueueStart</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Read</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Match</bpmn:flowNodeRef>
         <bpmn:flowNodeRef>Exception</bpmn:flowNodeRef>
@@ -56,32 +58,39 @@
       <bpmn:incoming>Flow_6</bpmn:incoming>
       <bpmn:outgoing>Flow_8</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:serviceTask id="Read" name="Consultar pago canónico">
+    <bpmn:endEvent id="HttpEnd" name="Webhook recibido">
       <bpmn:incoming>Flow_8</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:startEvent id="QueueStart" name="Mensaje de SQS">
       <bpmn:outgoing>Flow_9</bpmn:outgoing>
-    </bpmn:serviceTask>
-    <bpmn:exclusiveGateway id="Match" name="¿Coincide y es procesable?">
+      <bpmn:messageEventDefinition id="MessageEvent_QueueStart" />
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="Read" name="Consultar pago canónico">
       <bpmn:incoming>Flow_9</bpmn:incoming>
       <bpmn:outgoing>Flow_10</bpmn:outgoing>
-      <bpmn:outgoing>Flow_11</bpmn:outgoing>
-    </bpmn:exclusiveGateway>
-    <bpmn:serviceTask id="Exception" name="Clasificar no aplicable, discrepancia o error">
-      <bpmn:incoming>Flow_11</bpmn:incoming>
-      <bpmn:outgoing>Flow_12</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:endEvent id="Retry" name="Omitir, alertar o reintentar según causa">
-      <bpmn:incoming>Flow_12</bpmn:incoming>
-    </bpmn:endEvent>
-    <bpmn:serviceTask id="Apply" name="Aplicar transición idempotente">
+    <bpmn:exclusiveGateway id="Match" name="¿Coincide y es procesable?">
       <bpmn:incoming>Flow_10</bpmn:incoming>
+      <bpmn:outgoing>Flow_11</bpmn:outgoing>
+      <bpmn:outgoing>Flow_12</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="Exception" name="Clasificar discrepancia o error">
+      <bpmn:incoming>Flow_12</bpmn:incoming>
       <bpmn:outgoing>Flow_13</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:serviceTask id="Commit" name="Confirmar cambio y outbox en SQL">
+    <bpmn:endEvent id="Retry" name="Omitir, alertar o reintentar">
       <bpmn:incoming>Flow_13</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:serviceTask id="Apply" name="Aplicar transición idempotente">
+      <bpmn:incoming>Flow_11</bpmn:incoming>
       <bpmn:outgoing>Flow_14</bpmn:outgoing>
     </bpmn:serviceTask>
-    <bpmn:endEvent id="End" name="Lote confirmado">
+    <bpmn:serviceTask id="Commit" name="Confirmar cambio y outbox en SQL">
       <bpmn:incoming>Flow_14</bpmn:incoming>
+      <bpmn:outgoing>Flow_15</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="End" name="Lote confirmado">
+      <bpmn:incoming>Flow_15</bpmn:incoming>
     </bpmn:endEvent>
     <bpmn:sequenceFlow id="Flow_1" sourceRef="Start" targetRef="Verify" />
     <bpmn:sequenceFlow id="Flow_2" sourceRef="Verify" targetRef="Authentic" />
@@ -90,24 +99,25 @@
     <bpmn:sequenceFlow id="Flow_5" sourceRef="Queue" targetRef="Accepted" />
     <bpmn:sequenceFlow id="Flow_6" sourceRef="Accepted" targetRef="Ack" name="Sí" />
     <bpmn:sequenceFlow id="Flow_7" sourceRef="Accepted" targetRef="Unavailable" name="No" />
-    <bpmn:sequenceFlow id="Flow_8" sourceRef="Ack" targetRef="Read" name="Mensaje SQS" />
-    <bpmn:sequenceFlow id="Flow_9" sourceRef="Read" targetRef="Match" />
-    <bpmn:sequenceFlow id="Flow_10" sourceRef="Match" targetRef="Apply" name="Sí" />
-    <bpmn:sequenceFlow id="Flow_11" sourceRef="Match" targetRef="Exception" name="No" />
-    <bpmn:sequenceFlow id="Flow_12" sourceRef="Exception" targetRef="Retry" />
-    <bpmn:sequenceFlow id="Flow_13" sourceRef="Apply" targetRef="Commit" />
-    <bpmn:sequenceFlow id="Flow_14" sourceRef="Commit" targetRef="End" />
+    <bpmn:sequenceFlow id="Flow_8" sourceRef="Ack" targetRef="HttpEnd" />
+    <bpmn:sequenceFlow id="Flow_9" sourceRef="QueueStart" targetRef="Read" />
+    <bpmn:sequenceFlow id="Flow_10" sourceRef="Read" targetRef="Match" />
+    <bpmn:sequenceFlow id="Flow_11" sourceRef="Match" targetRef="Apply" name="Sí" />
+    <bpmn:sequenceFlow id="Flow_12" sourceRef="Match" targetRef="Exception" name="No" />
+    <bpmn:sequenceFlow id="Flow_13" sourceRef="Exception" targetRef="Retry" />
+    <bpmn:sequenceFlow id="Flow_14" sourceRef="Apply" targetRef="Commit" />
+    <bpmn:sequenceFlow id="Flow_15" sourceRef="Commit" targetRef="End" />
   </bpmn:process>
   <bpmndi:BPMNDiagram id="Diagram_reconciliation">
     <bpmndi:BPMNPlane id="Plane_reconciliation" bpmnElement="Collaboration_reconciliation">
       <bpmndi:BPMNShape id="Shape_Pool_reconciliation" bpmnElement="Pool_reconciliation" isHorizontal="true">
-        <dc:Bounds x="30" y="30" width="1620" height="500" />
+        <dc:Bounds x="30" y="30" width="1330" height="500" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Lane_0" bpmnElement="Lane_0" isHorizontal="true">
-        <dc:Bounds x="60" y="30" width="1590" height="220" />
+        <dc:Bounds x="60" y="30" width="1300" height="220" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Lane_1" bpmnElement="Lane_1" isHorizontal="true">
-        <dc:Bounds x="60" y="250" width="1590" height="280" />
+        <dc:Bounds x="60" y="250" width="1300" height="280" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Start" bpmnElement="Start">
         <dc:Bounds x="105" y="97" width="36" height="36" />
@@ -117,6 +127,9 @@
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Authentic" bpmnElement="Authentic">
         <dc:Bounds x="350" y="90" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="320" y="68" width="110" height="16" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Rejected" bpmnElement="Rejected">
         <dc:Bounds x="480" y="180" width="36" height="36" />
@@ -126,6 +139,9 @@
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Accepted" bpmnElement="Accepted">
         <dc:Bounds x="640" y="90" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="610" y="68" width="110" height="16" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Unavailable" bpmnElement="Unavailable">
         <dc:Bounds x="780" y="180" width="36" height="36" />
@@ -133,26 +149,35 @@
       <bpmndi:BPMNShape id="Shape_Ack" bpmnElement="Ack">
         <dc:Bounds x="750" y="80" width="122" height="70" />
       </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_HttpEnd" bpmnElement="HttpEnd">
+        <dc:Bounds x="940" y="97" width="36" height="36" />
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="Shape_QueueStart" bpmnElement="QueueStart">
+        <dc:Bounds x="125" y="320" width="36" height="36" />
+      </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Read" bpmnElement="Read">
-        <dc:Bounds x="810" y="303" width="122" height="70" />
+        <dc:Bounds x="225" y="303" width="122" height="70" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Match" bpmnElement="Match">
-        <dc:Bounds x="980" y="313" width="50" height="50" />
+        <dc:Bounds x="450" y="313" width="50" height="50" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="420" y="291" width="110" height="16" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Exception" bpmnElement="Exception">
-        <dc:Bounds x="1090" y="403" width="122" height="70" />
+        <dc:Bounds x="600" y="403" width="122" height="70" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Retry" bpmnElement="Retry">
-        <dc:Bounds x="1290" y="420" width="36" height="36" />
+        <dc:Bounds x="805" y="420" width="36" height="36" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Apply" bpmnElement="Apply">
-        <dc:Bounds x="1110" y="303" width="122" height="70" />
+        <dc:Bounds x="600" y="303" width="122" height="70" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_Commit" bpmnElement="Commit">
-        <dc:Bounds x="1290" y="303" width="122" height="70" />
+        <dc:Bounds x="805" y="303" width="122" height="70" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNShape id="Shape_End" bpmnElement="End">
-        <dc:Bounds x="1510" y="320" width="36" height="36" />
+        <dc:Bounds x="1010" y="320" width="36" height="36" />
       </bpmndi:BPMNShape>
       <bpmndi:BPMNEdge id="Edge_Flow_1" bpmnElement="Flow_1">
         <di:waypoint x="141" y="115" />
@@ -198,45 +223,42 @@
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Edge_Flow_8" bpmnElement="Flow_8">
         <di:waypoint x="872" y="115" />
-        <di:waypoint x="910" y="115" />
-        <di:waypoint x="910" y="270" />
-        <di:waypoint x="795" y="270" />
-        <di:waypoint x="795" y="338" />
-        <di:waypoint x="810" y="338" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="805" y="251" width="83" height="15" />
-        </bpmndi:BPMNLabel>
+        <di:waypoint x="940" y="115" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Edge_Flow_9" bpmnElement="Flow_9">
-        <di:waypoint x="932" y="338" />
-        <di:waypoint x="980" y="338" />
+        <di:waypoint x="161" y="338" />
+        <di:waypoint x="225" y="338" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Edge_Flow_10" bpmnElement="Flow_10">
-        <di:waypoint x="1030" y="338" />
-        <di:waypoint x="1110" y="338" />
-        <bpmndi:BPMNLabel>
-          <dc:Bounds x="1038" y="315" width="83" height="15" />
-        </bpmndi:BPMNLabel>
+        <di:waypoint x="347" y="338" />
+        <di:waypoint x="450" y="338" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Edge_Flow_11" bpmnElement="Flow_11">
-        <di:waypoint x="1005" y="363" />
-        <di:waypoint x="1005" y="438" />
-        <di:waypoint x="1090" y="438" />
+        <di:waypoint x="500" y="338" />
+        <di:waypoint x="600" y="338" />
         <bpmndi:BPMNLabel>
-          <dc:Bounds x="1012" y="414" width="83" height="15" />
+          <dc:Bounds x="518" y="315" width="83" height="15" />
         </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Edge_Flow_12" bpmnElement="Flow_12">
-        <di:waypoint x="1212" y="438" />
-        <di:waypoint x="1290" y="438" />
+        <di:waypoint x="475" y="363" />
+        <di:waypoint x="475" y="438" />
+        <di:waypoint x="600" y="438" />
+        <bpmndi:BPMNLabel>
+          <dc:Bounds x="507" y="414" width="83" height="15" />
+        </bpmndi:BPMNLabel>
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Edge_Flow_13" bpmnElement="Flow_13">
-        <di:waypoint x="1232" y="338" />
-        <di:waypoint x="1290" y="338" />
+        <di:waypoint x="722" y="438" />
+        <di:waypoint x="805" y="438" />
       </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Edge_Flow_14" bpmnElement="Flow_14">
-        <di:waypoint x="1412" y="338" />
-        <di:waypoint x="1510" y="338" />
+        <di:waypoint x="722" y="338" />
+        <di:waypoint x="805" y="338" />
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Edge_Flow_15" bpmnElement="Flow_15">
+        <di:waypoint x="927" y="338" />
+        <di:waypoint x="1010" y="338" />
       </bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>
